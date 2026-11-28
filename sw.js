@@ -1,8 +1,9 @@
-const CACHE_NAME = 'riazi4-superapp-v2';
+const CACHE_NAME = 'riazi4-superapp-v4';
 const ASSETS = [
   './',
   './index.html',
   './mul-div.html',
+  './fractions.html',
   './manifest.json',
   './icon.png',
   './version.json'
