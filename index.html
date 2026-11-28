@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ریاضی چهارم | مدرسه آزادگان</title>
+
+  <!-- تنظیمات PWA برای نصب روی گوشی و اجرای آفلاین -->
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.png?v=3" type="image/png" />
+  <link rel="apple-touch-icon" href="./icon.png?v=3" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+
+  <!-- فونت فارسی وزیرمتن -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    input { user-select: text; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100dvh;
+      background: linear-gradient(160deg, #eff6ff 0%, #f8fafc 45%, #ecfeff 100%);
+      color: #0f172a;
+      font-family: 'Vazirmatn', Tahoma, 'Segoe UI', sans-serif;
+      overflow-x: hidden;
+      touch-action: manipulation;
+    }
+
+    #math-bg-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 480px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .bright-card {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 2px solid #e2e8f0;
+      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.06);
+    }
+
+    .block-btn {
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+      cursor: pointer;
+    }
+    .block-btn:active {
+      transform: translateY(3px) scale(0.98);
+    }
+
+    .math-chip {
+      direction: ltr;
+      unicode-bidi: isolate;
+      display: inline-flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 0.2rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    @keyframes floatSoft {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+    .animate-float {
+      animation: floatSoft 2.8s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- پس‌زمینه شناور آیکون‌های ریاضی -->
+  <canvas id="math-bg-canvas"></canvas>
+
+  <div class="app-shell p-4 gap-3.5">
+
+    <!-- پیام شناور -->
+    <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden max-w-[90vw] px-4 py-2.5 rounded-2xl bg-slate-900 text-white text-xs font-extrabold shadow-xl text-center"></div>
+
+    <!-- بنر هوشمند بروزرسانی نسخه جدید -->
+    <button id="update-banner" class="hidden block-btn w-full py-3 px-4 rounded-2xl bg-gradient-to-l from-emerald-500 to-teal-600 text-white text-xs font-black shadow-lg shadow-emerald-500/25 flex items-center justify-between">
+      <span id="update-banner-text">✨ نسخه جدید آماده است!</span>
+      <span class="px-2.5 py-1 rounded-xl bg-white/20">بروزرسانی 🔄</span>
+    </button>
+
+    <!-- راهنمای هوشمند مرورگر داخلی ایتا / پیام‌رسان‌ها -->
+    <div id="inapp-browser-tip" class="hidden rounded-2xl p-3 bg-amber-50 border-2 border-amber-300 text-amber-900 text-xs font-bold leading-relaxed flex items-start justify-between gap-2">
+      <div>
+        📲 <b>نکته نصب:</b> داخل مرورگر پیام‌رسان هستی. برای نصب برنامه روی گوشی، <b>سه‌نقطه بالا</b> را بزن و گزینه <b>«باز کردن در مرورگر (Chrome)»</b> را انتخاب کن.
+      </div>
+      <button id="btn-close-inapp-tip" type="button" class="text-amber-700 font-black px-1.5">✕</button>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- ۱. صفحه ورود اول (ثبت نام دانش‌آموز) -->
+    <!-- =================================================================== -->
+    <section id="view-login" class="hidden flex-1 flex flex-col justify-between py-6">
+      <div class="text-center mt-4">
+        <div class="w-24 h-24 mx-auto mb-3 rounded-3xl bg-gradient-to-br from-blue-500 to-cyan-500 text-white text-5xl flex items-center justify-center shadow-xl shadow-blue-500/25 animate-float">
+          🧮
+        </div>
+        <span class="inline-block px-3.5 py-1 rounded-full bg-blue-100 border border-blue-200 text-blue-800 text-xs font-extrabold mb-2">
+          🏫 مدرسه آزادگان • ریاضی پایه چهارم
+        </span>
+        <h1 class="text-2xl font-black text-slate-900">باشگاه ریاضی چهارم</h1>
+        <p class="text-sm text-slate-600 font-semibold mt-1.5">
+          اسمت رو بنویس تا لیگ، امتیازها و کارنامه‌ات همیشه ذخیره بشه!
+        </p>
+      </div>
+
+      <div class="bright-card rounded-3xl p-5 space-y-4 my-4">
+        <div>
+          <label for="input-name" class="block text-sm font-extrabold text-slate-800 mb-2">
+            نام و نام خانوادگی:
+          </label>
+          <input
+            id="input-name"
+            type="text"
+            maxlength="32"
+            placeholder="مثلاً: امیرعلی رضایی"
+            class="w-full px-4 py-3.5 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-blue-500 focus:bg-white focus:outline-none text-slate-900 text-base font-bold"
+          />
+        </div>
+
+        <button id="btn-save-name" class="block-btn w-full py-3.5 rounded-2xl bg-gradient-to-l from-blue-600 to-cyan-600 text-white font-black text-base shadow-[0_4px_0_#1d4ed8]">
+          ورود به کلاس ریاضی 🚀
+        </button>
+
+        <button type="button" data-pwa-install class="hidden block-btn w-full py-3 rounded-2xl bg-blue-50 border-2 border-blue-200 text-blue-700 font-extrabold text-sm">
+          📲 نصب برنامه روی گوشی (آفلاین)
+        </button>
+      </div>
+
+      <div class="text-center text-xs font-extrabold text-slate-500">
+        👨‍🏫 آموزگار: عماد تقی پور
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ۲. لابی اصلی (پروفایل + لیگ‌بندی + نقاط ضعف/قوت + شبکه بلوکی ۲×۲) -->
+    <!-- =================================================================== -->
+    <section id="view-lobby" class="hidden flex-1 flex flex-col gap-3">
+
+      <!-- کارت پروفایل، لیگ و پیشرفت کلی -->
+      <header class="bright-card rounded-3xl p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-3 min-w-0">
+            <button id="btn-avatar-shortcut" title="تغییر آواتار" class="block-btn relative w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-100 to-cyan-100 border-2 border-blue-400 flex items-center justify-center text-3xl shadow-sm shrink-0">
+              <span id="lobby-avatar">👨‍🚀</span>
+              <span class="absolute -bottom-1 -left-1 w-5 h-5 rounded-full bg-blue-600 text-white text-[10px] flex items-center justify-center border-2 border-white">✏️</span>
+            </button>
+
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <h2 id="lobby-name" class="font-black text-base text-slate-900 truncate max-w-[130px]">دانش‌آموز</h2>
+                <span id="lobby-level" class="px-2 py-0.5 rounded-lg bg-amber-400 text-slate-950 text-[11px] font-black shadow-sm">
+                  سطح ۱
+                </span>
+                <button id="btn-edit-name" title="ویرایش نام" class="text-xs px-1.5 py-0.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200">✏️</button>
+              </div>
+              <div class="text-[11px] font-bold text-blue-700 mt-0.5">🏫 مدرسه آزادگان</div>
+            </div>
+          </div>
+
+          <div class="px-3 py-2 rounded-2xl bg-amber-50 border-2 border-amber-300 text-amber-800 text-sm font-black flex items-center gap-1 shrink-0">
+            <span>🪙</span>
+            <span id="lobby-coins">۰</span>
+          </div>
+        </div>
+
+        <!-- نوار لیگ جهانی دانش‌آموز (قابل کلیک برای مشاهده جدول لیگ‌ها) -->
+        <button id="btn-open-leagues" type="button" class="block-btn w-full rounded-2xl p-2.5 bg-slate-50 border-2 border-slate-200 hover:border-blue-300 text-right space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span id="lobby-league-badge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-xl border text-xs font-black bg-slate-200 text-slate-800 border-slate-300">
+              ⚙️ لیگ آهنی
+            </span>
+            <span id="lobby-total-xp" class="text-xs font-black text-blue-700">۰ XP کل</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+            <div id="lobby-league-bar" class="h-full bg-gradient-to-l from-blue-500 to-cyan-500 rounded-full transition-all duration-500" style="width: 8%;"></div>
+          </div>
+          <div class="flex items-center justify-between text-[11px] font-bold text-slate-500">
+            <span id="lobby-league-next">۲۵۰ XP تا لیگ برنزی 🥉</span>
+            <span class="text-blue-600 font-extrabold">جدول لیگ‌ها ❮</span>
+          </div>
+        </button>
+
+        <!-- ۳ آمار خلاصه پیشرفت -->
+        <div class="grid grid-cols-3 gap-2 text-center pt-1">
+          <div class="rounded-2xl bg-blue-50/90 border border-blue-100 py-2 px-1">
+            <div class="text-[10px] font-bold text-slate-600">مراحل فتح‌شده</div>
+            <div id="stat-stages" class="text-sm font-black text-blue-700 mt-0.5">۰ از ۱۷</div>
+          </div>
+          <div class="rounded-2xl bg-emerald-50/90 border border-emerald-100 py-2 px-1">
+            <div class="text-[10px] font-bold text-slate-600">نقاط قوت 🟢</div>
+            <div id="stat-strong" class="text-sm font-black text-emerald-700 mt-0.5">۰</div>
+          </div>
+          <div class="rounded-2xl bg-rose-50/90 border border-rose-100 py-2 px-1">
+            <div class="text-[10px] font-bold text-slate-600">نیاز به تمرین 🔴</div>
+            <div id="stat-weak" class="text-sm font-black text-rose-600 mt-0.5">۰</div>
+          </div>
+        </div>
+      </header>
+
+      <!-- کارت خلاصه نقاط ضعف و قوت -->
+      <div class="bright-card rounded-3xl p-3.5 space-y-2">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-black text-slate-800">📊 وضعیت یادگیری من</h3>
+          <span class="text-[11px] font-bold text-slate-400">خودکار</span>
+        </div>
+        <div id="analysis-body" class="text-xs font-semibold text-slate-600 leading-relaxed"></div>
+      </div>
+
+      <!-- شبکه ۲×۲ بلوکی و مربعی (فصل‌های فعال + فروشگاه + به‌زودی) -->
+      <div class="grid grid-cols-2 gap-3 my-auto">
+
+        <!-- بلوک ۱: ضرب و تقسیم کهکشانی (فعال) -->
+        <a href="./mul-div.html" class="block-btn relative aspect-square rounded-3xl p-3.5 bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 text-white shadow-[0_6px_0_#1e3a8a] flex flex-col items-center justify-center text-center gap-1">
+          <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-emerald-400 text-slate-950 text-[10px] font-black">
+            فصل ۱ ✅
+          </span>
+          <div class="text-5xl mb-0.5 animate-float">🚀</div>
+          <div class="font-black text-base leading-tight">ضرب و تقسیم کهکشانی</div>
+          <div id="card-mul-progress" class="text-[11px] font-bold text-blue-100 mt-0.5">۰ از ۱۰ مرحله</div>
+        </a>
+
+        <!-- بلوک ۲: سرزمین کسرها (فصل ۲ — جدید و فعال!) -->
+        <a href="./fractions.html" class="block-btn relative aspect-square rounded-3xl p-3.5 bg-gradient-to-br from-emerald-500 via-teal-600 to-cyan-700 text-white shadow-[0_6px_0_#0f766e] flex flex-col items-center justify-center text-center gap-1">
+          <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-amber-300 text-slate-950 text-[10px] font-black animate-pulse">
+            جدید ✨
+          </span>
+          <div class="text-5xl mb-0.5 animate-float">🍕</div>
+          <div class="font-black text-base leading-tight">سرزمین کسرها</div>
+          <div id="card-frac-progress" class="text-[11px] font-bold text-emerald-100 mt-0.5">۰ از ۷ مرحله</div>
+        </a>
+
+        <!-- بلوک ۳: فروشگاه آواتار (مشترک برای کل برنامه) -->
+        <button id="btn-open-shop" type="button" class="block-btn relative aspect-square rounded-3xl p-3.5 bg-gradient-to-br from-amber-400 via-orange-400 to-orange-500 text-slate-950 shadow-[0_6px_0_#c2410c] flex flex-col items-center justify-center text-center gap-1">
+          <span id="lobby-shop-badge" class="hidden absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-black animate-pulse">
+            قابل خرید! ✨
+          </span>
+          <div class="text-5xl mb-0.5">🛒</div>
+          <div class="font-black text-base leading-tight">فروشگاه آواتار</div>
+          <div class="text-[11px] font-extrabold text-slate-900/80">آواتارهای ویژه و قفل</div>
+        </button>
+
+        <!-- بلوک ۴: فصل بعدی (به‌زودی) -->
+        <div data-soon="ضرب و تقسیم پیشرفته و هندسه" class="soon-card block-btn relative aspect-square rounded-3xl p-3.5 bg-white/85 border-2 border-dashed border-slate-300 text-slate-600 shadow-sm flex flex-col items-center justify-center text-center gap-1">
+          <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-black">
+            ⏳ به‌زودی
+          </span>
+          <div class="text-4xl mb-0.5 opacity-60">📐</div>
+          <div class="font-black text-base text-slate-700 leading-tight">ضرب پیشرفته و هندسه</div>
+          <div class="text-[11px] font-bold text-slate-400">فصل بعدی 🔒</div>
+        </div>
+
+      </div>
+
+      <!-- دکمه نصب آفلاین + فوتر معلم -->
+      <div class="mt-auto pt-1 space-y-2 pb-2">
+        <button type="button" data-pwa-install class="hidden block-btn w-full py-3 rounded-2xl bg-slate-900 text-white font-black text-xs shadow-lg flex items-center justify-center gap-2">
+          <span>📲 نصب اپلیکیشن ریاضی چهارم روی گوشی (آفلاین)</span>
+        </button>
+        <div class="text-center text-xs font-extrabold text-slate-500">
+          👨‍🏫 آموزگار: عماد تقی پور • نسخه <span id="app-version-label">۲.۰</span>
+        </div>
+      </div>
+
+    </section>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- مودال جدول لیگ‌های تلاش و پشتکار -->
+  <!-- =================================================================== -->
+  <div id="modal-leagues" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-[420px] max-h-[86dvh] flex flex-col bg-white rounded-3xl border-2 border-blue-200 shadow-2xl overflow-hidden">
+      <div class="p-4 bg-gradient-to-l from-blue-50 to-cyan-50 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-black text-slate-900">🏆 لیگ‌های ریاضی چهارم</h3>
+          <div class="text-xs font-bold text-slate-600 mt-0.5">با تمرین در همه بازی‌ها XP بگیر و لیگت رو بالا ببر!</div>
+        </div>
+        <button id="btn-close-leagues" class="block-btn w-9 h-9 rounded-xl bg-white border border-slate-300 text-slate-700 font-black">✕</button>
+      </div>
+      <div id="leagues-list" class="p-4 space-y-2.5 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- مودال فروشگاه آواتارها (مشترک برای کل برنامه) -->
+  <!-- =================================================================== -->
+  <div id="modal-shop" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-[440px] max-h-[85dvh] flex flex-col bg-white rounded-3xl border-2 border-slate-200 shadow-2xl overflow-hidden">
+      <div class="p-4 bg-gradient-to-l from-amber-50 to-orange-50 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-black text-slate-900">🛒 فروشگاه آواتارهای من</h3>
+          <div class="text-xs font-extrabold text-amber-700 mt-0.5">
+            موجودی تو: <span id="shop-coins-label">۰ 🪙</span>
+          </div>
+        </div>
+        <button id="btn-close-shop" class="block-btn w-9 h-9 rounded-xl bg-white border border-slate-300 text-slate-700 font-black">✕</button>
+      </div>
+      <div id="shop-avatars-grid" class="p-4 grid grid-cols-2 gap-3 overflow-y-auto"></div>
+      <div class="px-4 pb-3 text-center text-[11px] font-bold text-slate-500">
+        آواتار «سرآشپز کسرها 👨‍🍳» با فتح هر ۷ مرحله فصل کسرها رایگان باز می‌شود!
+      </div>
+    </div>
+  </div>
+
+  <!-- مودال راهنمای نصب آیفون -->
+  <div id="modal-ios" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-[360px] bg-white rounded-3xl p-5 border-2 border-blue-200 text-center space-y-3 shadow-2xl">
+      <div class="text-5xl">📲</div>
+      <h3 class="text-base font-black text-slate-900">نصب روی آیفون</h3>
+      <p class="text-xs font-semibold text-slate-700 leading-7 text-right bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
+        ۱. دکمه <b class="text-blue-700">Share</b> (مربع با فلش رو به بالا) پایین سافاری را بزنید.<br />
+        ۲. گزینه <b class="text-blue-700">Add to Home Screen</b> را انتخاب کنید.<br />
+        ۳. در بالا <b class="text-emerald-700">Add</b> را بزنید تا آیکون روی گوشی اضافه شود.
+      </p>
+      <button id="btn-close-ios" class="block-btn w-full py-3 rounded-2xl bg-blue-600 text-white font-black text-sm">
+        متوجه شدم 👍
+      </button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const APP_VERSION = '2.0';
+      const STORAGE_KEY = 'gmc_v4_student_profile';
+      const FA = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
+
+      /* ==================== سیستم استاندارد ۶ لیگ بر اساس XP کل ==================== */
+      const LEAGUES = [
+        { id: 'iron', name: 'لیگ آهنی', icon: '⚙️', minXp: 0, badgeCls: 'bg-slate-200 text-slate-800 border-slate-300', barCls: 'from-slate-400 to-slate-600' },
+        { id: 'bronze', name: 'لیگ برنزی', icon: '🥉', minXp: 250, badgeCls: 'bg-orange-100 text-orange-800 border-orange-300', barCls: 'from-orange-400 to-amber-600' },
+        { id: 'silver', name: 'لیگ نقره‌ای', icon: '🥈', minXp: 650, badgeCls: 'bg-sky-100 text-sky-800 border-sky-300', barCls: 'from-slate-400 to-sky-500' },
+        { id: 'gold', name: 'لیگ طلایی', icon: '🥇', minXp: 1300, badgeCls: 'bg-amber-100 text-amber-800 border-amber-400', barCls: 'from-amber-400 to-yellow-500' },
+        { id: 'diamond', name: 'لیگ الماس', icon: '💎', minXp: 2400, badgeCls: 'bg-cyan-100 text-cyan-800 border-cyan-400', barCls: 'from-cyan-400 to-blue-600' },
+        { id: 'legend', name: 'لیگ افسانه‌ای', icon: '👑', minXp: 4000, badgeCls: 'bg-purple-100 text-purple-800 border-purple-400', barCls: 'from-purple-500 to-fuchsia-600' }
+      ];
+
+      function getTotalXp(p) {
+        let total = p.xp || 0;
+        const lvl = p.level || 1;
+        for (let l = 1; l < lvl; l++) {
+          total += 100 + (l - 1) * 50;
+        }
+        return total;
+      }
+
+      function getLeagueInfo(totalXp) {
+        let idx = 0;
+        for (let i = 0; i < LEAGUES.length; i++) {
+          if (totalXp >= LEAGUES[i].minXp) idx = i;
+        }
+        const current = LEAGUES[idx];
+        const next = LEAGUES[idx + 1] || null;
+        let pct = 100;
+        if (next) {
+          pct = Math.min(100, Math.max(5, Math.round(((totalXp - current.minXp) / (next.minXp - current.minXp)) * 100)));
+        }
+        return { current, next, pct, remaining: next ? Math.max(0, next.minXp - totalXp) : 0 };
+      }
+
+      const AVATARS = [
+        { id: 'astronaut', name: 'فضانورد', emoji: '👨‍🚀', price: 0, bg: 'bg-sky-50 border-sky-200' },
+        { id: 'hero', name: 'ابرقهرمان', emoji: '🦸‍♂️', price: 120, bg: 'bg-rose-50 border-rose-200' },
+        { id: 'robot', name: 'ربات هوشمند', emoji: '🤖', price: 200, bg: 'bg-indigo-50 border-indigo-200' },
+        { id: 'lion', name: 'شیر شجاع', emoji: '🦁', price: 320, bg: 'bg-amber-50 border-amber-200' },
+        { id: 'dragon', name: 'اژدهای کیهانی', emoji: '🐉', price: 450, bg: 'bg-emerald-50 border-emerald-200' },
+        { id: 'ninja', name: 'نینجای اعداد', emoji: '🥷', price: 650, limited: true, bg: 'bg-slate-100 border-slate-300' },
+        { id: 'wizard', name: 'جادوگر ریاضی', emoji: '🧙‍♂️', price: 900, limited: true, bg: 'bg-purple-50 border-purple-200' },
+        { id: 'cyber_king', name: 'پادشاه کهکشان', emoji: '👑', price: 1250, limited: true, bg: 'bg-yellow-50 border-yellow-300' },
+        { id: 'fraction_chef', name: 'سرآشپز کسرها', emoji: '👨‍🍳', price: 0, locked: true, unlockHint: 'فتح ۷ مرحله کسرها 🍕', bg: 'bg-emerald-50 border-emerald-200' },
+        { id: 'geo_architect', name: 'معمار هندسه', emoji: '👷‍♂️', price: 0, locked: true, unlockHint: 'فصل هندسه 🔒', bg: 'bg-slate-100 border-slate-200' },
+        { id: 'grand_champion', name: 'قهرمان سال چهارم', emoji: '🏆', price: 0, locked: true, unlockHint: 'چالش پایان سال 🔒', bg: 'bg-slate-100 border-slate-200' }
+      ];
+
+      const toFa = (v) => String(v).replace(/\d/g, (d) => FA[Number(d)]);
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+      }
+
+      function loadProfile() {
+        const defaults = {
+          name: '', xp: 0, level: 1, coins: 20,
+          completedStages: [],
+          completedFractionStages: [],
+          ownedAvatars: ['astronaut'],
+          equippedAvatar: 'astronaut',
+          mastery: {}
+        };
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return defaults;
+          const p = Object.assign(defaults, JSON.parse(raw));
+          if (!Array.isArray(p.ownedAvatars)) p.ownedAvatars = ['astronaut'];
+          if (!Array.isArray(p.completedStages)) p.completedStages = [];
+          if (!Array.isArray(p.completedFractionStages)) p.completedFractionStages = [];
+          if (!p.mastery || typeof p.mastery !== 'object') p.mastery = {};
+          // باز شدن خودکار سرآشپز کسرها در صورت فتح ۷ مرحله فصل کسرها
+          if (p.completedFractionStages.length >= 7 && !p.ownedAvatars.includes('fraction_chef')) {
+            p.ownedAvatars.push('fraction_chef');
+          }
+          return p;
+        } catch (e) {
+          return defaults;
+        }
+      }
+
+      function saveProfile(p) {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(p)); } catch (e) {}
+      }
+
+      function formatKeyChip(key, cls) {
+        const parts = key.split('_');
+        if (parts.length !== 3) return '';
+        const op = parts[0] === 'mul' ? '×' : '÷';
+        return `<span class="math-chip px-2.5 py-0.5 rounded-xl border text-xs font-black ${cls}" dir="ltr"><span>${toFa(parts[1])}</span><span>${op}</span><span>${toFa(parts[2])}</span></span>`;
+      }
+
+      function renderLobby() {
+        const p = loadProfile();
+        if (!p.name) {
+          document.getElementById('view-login').classList.remove('hidden');
+          document.getElementById('view-lobby').classList.add('hidden');
+          return;
+        }
+        document.getElementById('view-login').classList.add('hidden');
+        document.getElementById('view-lobby').classList.remove('hidden');
+
+        const avObj = AVATARS.find((a) => a.id === p.equippedAvatar) || AVATARS[0];
+        document.getElementById('lobby-avatar').textContent = avObj.emoji;
+        document.getElementById('lobby-name').textContent = p.name;
+        document.getElementById('lobby-level').textContent = `سطح ${toFa(p.level || 1)}`;
+        document.getElementById('lobby-coins').textContent = toFa(p.coins || 0);
+
+        // لیگ‌بندی جهانی
+        const totalXp = getTotalXp(p);
+        const lg = getLeagueInfo(totalXp);
+        const badge = document.getElementById('lobby-league-badge');
+        badge.className = `inline-flex items-center gap-1 px-2.5 py-0.5 rounded-xl border text-xs font-black ${lg.current.badgeCls}`;
+        badge.textContent = `${lg.current.icon} ${lg.current.name}`;
+        document.getElementById('lobby-total-xp').textContent = `${toFa(totalXp)} XP کل`;
+
+        const lBar = document.getElementById('lobby-league-bar');
+        lBar.className = `h-full bg-gradient-to-l ${lg.current.barCls} rounded-full transition-all duration-500`;
+        lBar.style.width = `${lg.pct}%`;
+        document.getElementById('lobby-league-next').textContent = lg.next
+          ? `فقط ${toFa(lg.remaining)} XP تا ${lg.next.icon} ${lg.next.name}`
+          : '🌟 تو به بالاترین لیگ رسیدی!';
+
+        const mulDone = p.completedStages.length;
+        const fracDone = p.completedFractionStages.length;
+        document.getElementById('stat-stages').textContent = `${toFa(mulDone + fracDone)} از ۱۷`;
+        document.getElementById('card-mul-progress').textContent = `${toFa(mulDone)} از ۱۰ مرحله`;
+        document.getElementById('card-frac-progress').textContent = `${toFa(fracDone)} از ۷ مرحله`;
+
+        const canBuyAvatar = AVATARS.some((a) => !a.locked && a.price > 0 && !p.ownedAvatars.includes(a.id) && p.coins >= a.price);
+        document.getElementById('lobby-shop-badge').classList.toggle('hidden', !canBuyAvatar);
+
+        const weak = [], strong = [];
+        Object.entries(p.mastery).forEach(([k, v]) => {
+          if (!v) return;
+          if (v.box === 1) weak.push(k);
+          else if (v.box === 3) strong.push(k);
+        });
+
+        document.getElementById('stat-strong').textContent = toFa(strong.length);
+        document.getElementById('stat-weak').textContent = toFa(weak.length);
+
+        const body = document.getElementById('analysis-body');
+        if (weak.length === 0 && strong.length === 0) {
+          body.innerHTML = 'وارد بازی‌های <b>ضرب و تقسیم</b> یا <b>سرزمین کسرها</b> شو تا نقاط قوت، ضعف و لیگت اینجا نمایش داده بشه 🚀';
+        } else {
+          let html = '';
+          if (weak.length > 0) {
+            html += `<div class="mb-2"><div class="text-xs font-extrabold text-rose-600 mb-1">🔴 نیاز به تمرین بیشتر:</div><div class="flex flex-wrap gap-1.5">${weak.slice(0, 6).map((k) => formatKeyChip(k, 'bg-rose-50 border-rose-200 text-rose-700')).join('')}</div></div>`;
+          } else {
+            html += `<div class="mb-1.5 text-emerald-700 font-extrabold">🌟 آفرین! فعلاً هیچ اشتباهی برای تمرین نداری.</div>`;
+          }
+          if (strong.length > 0) {
+            html += `<div><div class="text-xs font-extrabold text-emerald-700 mb-1">🟢 برخی از نقاط قوت تو:</div><div class="flex flex-wrap gap-1.5">${strong.slice(0, 6).map((k) => formatKeyChip(k, 'bg-emerald-50 border-emerald-200 text-emerald-700')).join('')}</div></div>`;
+          }
+          body.innerHTML = html;
+        }
+      }
+
+      /* ==================== مودال جدول لیگ‌ها ==================== */
+      function openLeaguesModal() {
+        const p = loadProfile();
+        const totalXp = getTotalXp(p);
+        const lg = getLeagueInfo(totalXp);
+        const list = document.getElementById('leagues-list');
+        list.innerHTML = '';
+
+        LEAGUES.forEach((item) => {
+          const isCurrent = item.id === lg.current.id;
+          const reached = totalXp >= item.minXp;
+          const row = document.createElement('div');
+          row.className = `rounded-2xl p-3 border-2 flex items-center justify-between gap-2 ${
+            isCurrent ? 'bg-blue-50 border-blue-500 shadow-sm' : reached ? 'bg-emerald-50/50 border-emerald-200' : 'bg-slate-50 border-slate-200 opacity-75'
+          }`;
+          row.innerHTML = `
+            <div class="flex items-center gap-2.5">
+              <div class="w-11 h-11 rounded-2xl border flex items-center justify-center text-2xl ${item.badgeCls}">${item.icon}</div>
+              <div>
+                <div class="text-sm font-black text-slate-900 flex items-center gap-1.5">
+                  <span>${item.name}</span>
+                  ${isCurrent ? '<span class="px-2 py-0.5 rounded-full bg-blue-600 text-white text-[10px]">لیگ فعلی تو</span>' : ''}
+                </div>
+                <div class="text-xs font-bold text-slate-500 mt-0.5">شروع از ${toFa(item.minXp)} XP</div>
+              </div>
+            </div>
+            <div class="text-xs font-black ${reached ? 'text-emerald-600' : 'text-slate-400'}">
+              ${reached ? '✅ باز شده' : '🔒 قفل'}
+            </div>
+          `;
+          list.appendChild(row);
+        });
+
+        document.getElementById('modal-leagues').classList.remove('hidden');
+      }
+
+      /* ==================== فروشگاه آواتارهای مشترک ==================== */
+      function renderAvatarShop() {
+        const p = loadProfile();
+        document.getElementById('shop-coins-label').textContent = `${toFa(p.coins)} 🪙`;
+        const grid = document.getElementById('shop-avatars-grid');
+        grid.innerHTML = '';
+
+        AVATARS.forEach((av) => {
+          const unlockedSpecial = p.ownedAvatars.includes(av.id);
+          const isLocked = !!av.locked && !unlockedSpecial;
+          const owned = !isLocked && (av.price === 0 || unlockedSpecial);
+          const equipped = !isLocked && p.equippedAvatar === av.id;
+
+          const badgeHtml = isLocked
+            ? '<span class="absolute top-2 right-2 px-1.5 py-0.5 rounded-md bg-slate-200 text-slate-600 text-[10px] font-black">🔒 قفل</span>'
+            : av.limited
+            ? '<span class="absolute top-2 right-2 px-1.5 py-0.5 rounded-md bg-amber-100 border border-amber-300 text-amber-800 text-[10px] font-black">✨ ویژه</span>'
+            : '';
+
+          const card = document.createElement('div');
+          card.className = `relative rounded-2xl p-3 text-center flex flex-col justify-between gap-2 border-2 ${
+            equipped ? 'bg-blue-50 border-blue-500' : av.limited ? 'bg-amber-50/40 border-amber-300' : isLocked ? 'bg-slate-100/70 border-slate-200 opacity-80' : 'bg-slate-50 border-slate-200'
+          }`;
+          card.innerHTML = `
+            ${badgeHtml}
+            <div>
+              <div class="w-16 h-16 mx-auto rounded-2xl border ${av.bg} flex items-center justify-center text-4xl ${isLocked ? 'grayscale opacity-60' : ''}">${av.emoji}</div>
+              <div class="text-sm font-black ${isLocked ? 'text-slate-500' : 'text-slate-900'} mt-1.5">${av.name}</div>
+            </div>
+            <button type="button" class="block-btn w-full py-2 rounded-xl text-[11px] font-black ${
+              isLocked
+                ? 'bg-slate-200 text-slate-500'
+                : equipped
+                ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                : owned
+                ? 'bg-blue-600 text-white'
+                : p.coins >= av.price
+                ? 'bg-amber-400 text-slate-950'
+                : 'bg-slate-200 text-slate-500'
+            }">
+              ${isLocked ? (av.unlockHint || 'به‌زودی 🔒') : equipped ? 'فعال است ✅' : owned ? 'انتخاب کن' : `خرید (${toFa(av.price)} 🪙)`}
+            </button>
+          `;
+
+          card.querySelector('button').addEventListener('click', () => {
+            if (isLocked) {
+              showToast(`این آواتار با «${av.unlockHint || 'بازی‌های بعدی'}» باز میشه! 🔒`);
+              return;
+            }
+            if (equipped) return;
+            if (owned) {
+              p.equippedAvatar = av.id;
+              saveProfile(p);
+              renderAvatarShop();
+              renderLobby();
+              showToast(`آواتار ${av.name} انتخاب شد! ✨`);
+            } else if (p.coins >= av.price) {
+              p.coins -= av.price;
+              p.ownedAvatars.push(av.id);
+              p.equippedAvatar = av.id;
+              saveProfile(p);
+              renderAvatarShop();
+              renderLobby();
+              showToast(`🎉 آواتار ${av.name} خریداری و فعال شد!`);
+            } else {
+              showToast(`سکه کافی نداری! ${toFa(av.price - p.coins)} سکه دیگه لازم داری 🪙`);
+            }
+          });
+
+          grid.appendChild(card);
+        });
+      }
+
+      function openShopModal() {
+        document.getElementById('modal-shop').classList.remove('hidden');
+        renderAvatarShop();
+      }
+
+      /* ==================== پس‌زمینه شناور آیکون‌های ریاضی ==================== */
+      const canvas = document.getElementById('math-bg-canvas');
+      const ctx = canvas.getContext('2d');
+      const MATH_ICONS = ['×', '÷', '+', '−', '=', '📏', '✏️', '📐', '🧮', '🔢', '💯', '🍕'];
+      const ICON_COLORS = ['#2563eb', '#0891b2', '#059669', '#d97706', '#4f46e5'];
+      let floaters = [];
+
+      function initMathBg() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        const count = Math.min(26, Math.floor((canvas.width * canvas.height) / 24000));
+        floaters = Array.from({ length: count }, (_, i) => ({
+          text: MATH_ICONS[i % MATH_ICONS.length],
+          color: ICON_COLORS[i % ICON_COLORS.length],
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          size: Math.random() * 14 + 20,
+          vy: -(Math.random() * 0.35 + 0.15),
+          vx: (Math.random() - 0.5) * 0.2,
+          rot: (Math.random() - 0.5) * 0.5,
+          vrot: (Math.random() - 0.5) * 0.004,
+          alpha: Math.random() * 0.12 + 0.08
+        }));
+      }
+
+      function animateMathBg() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (const f of floaters) {
+          f.y += f.vy; f.x += f.vx; f.rot += f.vrot;
+          if (f.y < -40) { f.y = canvas.height + 40; f.x = Math.random() * canvas.width; }
+          if (f.x < -40) f.x = canvas.width + 40;
+          if (f.x > canvas.width + 40) f.x = -40;
+          ctx.save();
+          ctx.translate(f.x, f.y);
+          ctx.rotate(f.rot);
+          ctx.globalAlpha = f.alpha;
+          ctx.font = `900 ${f.size}px Vazirmatn, sans-serif`;
+          ctx.fillStyle = f.color;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(f.text, 0, 0);
+          ctx.restore();
+        }
+        requestAnimationFrame(animateMathBg);
+      }
+
+      /* ==================== بررسی بی‌صدای نسخه جدید ==================== */
+      async function checkForUpdates() {
+        try {
+          const res = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' });
+          if (!res.ok) return;
+          const data = await res.json();
+          if (data.version && data.version !== APP_VERSION) {
+            const banner = document.getElementById('update-banner');
+            document.getElementById('update-banner-text').textContent = data.note || `✨ نسخه ${toFa(data.version)} آماده است!`;
+            banner.classList.remove('hidden');
+            banner.onclick = async () => {
+              if ('caches' in window) {
+                const keys = await caches.keys();
+                await Promise.all(keys.map((k) => caches.delete(k)));
+              }
+              window.location.reload(true);
+            };
+          }
+        } catch (e) {}
+      }
+
+      /* ==================== رویدادها، تشخیص مرورگر ایتا و PWA ==================== */
+      document.getElementById('btn-save-name').addEventListener('click', () => {
+        const val = document.getElementById('input-name').value.trim();
+        if (val.length < 2) return showToast('لطفاً نام و نام خانوادگی را کامل بنویس!');
+        const p = loadProfile();
+        p.name = val;
+        saveProfile(p);
+        renderLobby();
+      });
+
+      document.getElementById('btn-edit-name').addEventListener('click', () => {
+        const p = loadProfile();
+        document.getElementById('input-name').value = p.name || '';
+        document.getElementById('view-lobby').classList.add('hidden');
+        document.getElementById('view-login').classList.remove('hidden');
+      });
+
+      document.getElementById('btn-open-shop').addEventListener('click', openShopModal);
+      document.getElementById('btn-avatar-shortcut').addEventListener('click', openShopModal);
+      document.getElementById('btn-close-shop').addEventListener('click', () => document.getElementById('modal-shop').classList.add('hidden'));
+
+      document.getElementById('btn-open-leagues').addEventListener('click', openLeaguesModal);
+      document.getElementById('btn-close-leagues').addEventListener('click', () => document.getElementById('modal-leagues').classList.add('hidden'));
+
+      document.querySelectorAll('.soon-card').forEach((card) => {
+        card.addEventListener('click', () => showToast(`فصل «${card.dataset.soon}» به‌زودی اضافه می‌شود! ✨`));
+      });
+
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+      }
+
+      let deferredPrompt = null;
+      const installBtns = document.querySelectorAll('[data-pwa-install]');
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      const ua = navigator.userAgent || '';
+      const isIOS = /iphone|ipad|ipod/i.test(ua);
+      const isInApp = /eitaa|shad|rubika|bale|telegram|instagram|fbav|fban|wv\)/i.test(ua);
+
+      if (!isStandalone) {
+        if (isInApp) {
+          document.getElementById('inapp-browser-tip').classList.remove('hidden');
+        }
+        window.addEventListener('beforeinstallprompt', (e) => {
+          e.preventDefault();
+          deferredPrompt = e;
+          document.getElementById('inapp-browser-tip').classList.add('hidden');
+          installBtns.forEach((b) => b.classList.remove('hidden'));
+        });
+        if (isIOS && !isInApp) installBtns.forEach((b) => b.classList.remove('hidden'));
+      }
+
+      document.getElementById('btn-close-inapp-tip').addEventListener('click', () => {
+        document.getElementById('inapp-browser-tip').classList.add('hidden');
+      });
+
+      installBtns.forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          if (deferredPrompt) {
+            deferredPrompt.prompt();
+            const { outcome } = await deferredPrompt.userChoice;
+            if (outcome === 'accepted') installBtns.forEach((b) => b.classList.add('hidden'));
+            deferredPrompt = null;
+          } else if (isIOS) {
+            document.getElementById('modal-ios').classList.remove('hidden');
+          }
+        });
+      });
+      document.getElementById('btn-close-ios').addEventListener('click', () => document.getElementById('modal-ios').classList.add('hidden'));
+
+      document.getElementById('app-version-label').textContent = toFa(APP_VERSION);
+      initMathBg();
+      animateMathBg();
+      renderLobby();
+      checkForUpdates();
+      window.addEventListener('resize', initMathBg);
+    })();
+  </script>
+</body>
+</html>
